@@ -25,15 +25,16 @@ CREATE TABLE IF NOT EXISTS prasadam_counts (
     UNIQUE(devotee_id, date)
 );
 
--- 3. Expenses (Regular, Janmashtami & Prabhupada Appearance Day)
+-- 3. Expenses (Regular, Festival & Radhanath Swami Maharaj Vyas Puja)
 DO $$ BEGIN
-    CREATE TYPE expense_type AS ENUM ('REGULAR', 'JANMASHTAMI', 'PRABHUPADA_APPEARANCE');
+    CREATE TYPE expense_type AS ENUM ('REGULAR', 'JANMASHTAMI', 'PRABHUPADA_APPEARANCE', 'VYAS_PUJA');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
 
--- In case expense_type enum was already created earlier in Supabase, add PRABHUPADA_APPEARANCE:
+-- In case expense_type enum was already created earlier in Supabase, add historical & Vyas Puja values:
 ALTER TYPE expense_type ADD VALUE IF NOT EXISTS 'PRABHUPADA_APPEARANCE';
+ALTER TYPE expense_type ADD VALUE IF NOT EXISTS 'VYAS_PUJA';
 
 DO $$ BEGIN
     CREATE TYPE expense_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');

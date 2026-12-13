@@ -127,7 +127,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const searchParams = new URLSearchParams(window.location.search);
   const rawInitialMonth = searchParams.get('month') || getCurrentCycleMonth();
   const initialMonth = rawInitialMonth < MIN_CYCLE_MONTH ? MIN_CYCLE_MONTH : rawInitialMonth;
-  const initialTab = (searchParams.get('tab') as ActiveTab) || 'reports';
+  const rawInitialTab = searchParams.get('tab');
+  const normalizedInitialTab: ActiveTab =
+    rawInitialTab === 'appearance_day' || rawInitialTab === 'janmashtami'
+      ? 'vyas_puja'
+      : ((rawInitialTab as ActiveTab) || 'reports');
   const initialGuest = searchParams.get('guest') || storageService.getActiveGuest();
 
   // Admin auth: Check if saved in browser storage
@@ -138,7 +142,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [activeMonth, setActiveMonthState] = useState<string>(initialMonth);
   const [activeTab, setActiveTabState] = useState<ActiveTab>(
-    initialTab === 'admin' && !isInitiallyAdmin ? 'reports' : initialTab
+    normalizedInitialTab === 'admin' && !isInitiallyAdmin ? 'reports' : normalizedInitialTab
   );
   const [devotees, setDevotees] = useState<Devotee[]>([]);
   const [activeDevotee, setActiveDevotee] = useState<Devotee | null>(null);
@@ -150,7 +154,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
   const [isAdminPinModalOpen, setIsAdminPinModalOpen] = useState<boolean>(
-    initialTab === 'admin' && !isInitiallyAdmin
+    normalizedInitialTab === 'admin' && !isInitiallyAdmin
   );
   const [toasts, setToasts] = useState<ToastInfo[]>([]);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState<boolean>(false);
@@ -295,13 +299,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   }, [activeDevotee, activeMonth, prasadamCounts, expenses, monthlyLedgers, communityCostPerMember]);
 
-  // User's own expenses (all time) for notifications
+  // User's own active-ledger expenses (regular + Vyas Puja) for notifications
   const userExpenses = useMemo(() => {
+    const activeOnly = expenses.filter(e => e.type === 'REGULAR' || e.type === 'VYAS_PUJA');
     if (activeDevotee) {
-      return expenses.filter(e => e.devotee_id === activeDevotee.id);
+      return activeOnly.filter(e => e.devotee_id === activeDevotee.id);
     }
     if (guestName) {
-      return expenses.filter(e => e.guest_name === guestName);
+      return activeOnly.filter(e => e.guest_name === guestName);
     }
     return [];
   }, [expenses, activeDevotee, guestName]);

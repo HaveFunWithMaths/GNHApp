@@ -34,9 +34,9 @@ export const TabBar: React.FC = () => {
       icon: UtensilsCrossed,
     },
     {
-      id: 'appearance_day',
-      label: 'Prabhupada Appearance Day',
-      shortLabel: 'Appearance Day',
+      id: 'vyas_puja',
+      label: 'Radhanath Swami Maharaj Vyas Puja',
+      shortLabel: 'Vyas Puja',
       icon: Crown,
     },
     ...(isAdmin
@@ -56,9 +56,7 @@ export const TabBar: React.FC = () => {
   };
 
   const isTabActive = (tabId: ActiveTab) => {
-    if (activeTab === tabId) return true;
-    if (tabId === 'appearance_day' && activeTab === 'janmashtami') return true;
-    return false;
+    return activeTab === tabId;
   };
 
   const gridColsClass = isAdmin ? 'grid-cols-4' : 'grid-cols-3';

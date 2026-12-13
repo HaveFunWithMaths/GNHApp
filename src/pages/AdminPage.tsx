@@ -20,7 +20,6 @@ import {
   Trash2,
   ExternalLink,
   Receipt,
-  Sparkles,
   Crown,
   Check,
   X,
@@ -63,7 +62,7 @@ import { ReceiptViewerModal } from '../components/common/ReceiptViewerModal';
 import { parseReceiptUrls } from '../utils/receiptHelpers';
 import { useTableSort } from '../hooks/useTableSort';
 
-type AdminTab = 'matrix' | 'expenses' | 'regular-expenses' | 'janmashtami-expenses' | 'settlement' | 'whatsapp' | 'devotees' | 'settings';
+type AdminTab = 'matrix' | 'expenses' | 'regular-expenses' | 'vyas-puja-expenses' | 'settlement' | 'whatsapp' | 'devotees' | 'settings';
 
 export const AdminPage: React.FC = () => {
   const {
@@ -105,11 +104,11 @@ export const AdminPage: React.FC = () => {
   const [rejectionReason, setRejectionReason] = useState('');
 
   // Expenses Subcategory State
-  const [expenseSubcategory, setExpenseSubcategory] = useState<'REGULAR' | 'JANMASHTAMI'>('REGULAR');
+  const [expenseSubcategory, setExpenseSubcategory] = useState<'REGULAR' | 'VYAS_PUJA'>('REGULAR');
 
   // Status Filters for Expenses
   const [regularStatusFilter, setRegularStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
-  const [janmashtamiStatusFilter, setJanmashtamiStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [vyasPujaStatusFilter, setVyasPujaStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
 
   // Carry Forward Adjustment Modal
   const [editingCarryForwardDevotee, setEditingCarryForwardDevotee] = useState<DevoteeMonthlySummary | null>(null);
@@ -222,26 +221,16 @@ export const AdminPage: React.FC = () => {
     return expenses.filter(e => getExpenseMonth(e) === activeMonth);
   }, [expenses, activeMonth]);
 
-  // Separate Regular and Janmashtami expenses strictly for activeMonth
+  // Separate Regular expenses strictly for activeMonth
   const regularExpenses = useMemo(() => {
     return monthExpenses.filter(e => e.type === 'REGULAR');
   }, [monthExpenses]);
 
-  // Festival expenses (Prabhupada Appearance Day & Janmashtami) are NOT categorized by month - showing expenses for all time
-  const [festivalTypeFilter, setFestivalTypeFilter] = useState<'ALL' | 'PRABHUPADA_APPEARANCE' | 'JANMASHTAMI'>('ALL');
+  // Festival expenses (Radhanath Swami Maharaj Vyas Puja) are NOT categorized by month - showing expenses for all time
   const [adminViewingReceiptUrl, setAdminViewingReceiptUrl] = useState<string | null>(null);
 
-  const festivalExpenses = useMemo(() => {
-    return expenses.filter(e => {
-      if (festivalTypeFilter === 'ALL') {
-        return e.type === 'PRABHUPADA_APPEARANCE' || e.type === 'JANMASHTAMI';
-      }
-      return e.type === festivalTypeFilter;
-    });
-  }, [expenses, festivalTypeFilter]);
-
-  const janmashtamiExpenses = useMemo(() => {
-    return expenses.filter(e => e.type === 'JANMASHTAMI');
+  const vyasPujaExpenses = useMemo(() => {
+    return expenses.filter(e => e.type === 'VYAS_PUJA');
   }, [expenses]);
 
   const filteredRegularExpenses = useMemo(() => {
@@ -260,9 +249,9 @@ export const AdminPage: React.FC = () => {
     });
   }, [regularExpenses, regularStatusFilter, searchTerm, devotees]);
 
-  const filteredJanmashtamiExpenses = useMemo(() => {
-    return festivalExpenses.filter(e => {
-      if (janmashtamiStatusFilter !== 'ALL' && e.status !== janmashtamiStatusFilter) return false;
+  const filteredVyasPujaExpenses = useMemo(() => {
+    return vyasPujaExpenses.filter(e => {
+      if (vyasPujaStatusFilter !== 'ALL' && e.status !== vyasPujaStatusFilter) return false;
       if (!searchTerm) return true;
       const q = searchTerm.toLowerCase();
       const devotee = devotees.find(d => d.id === e.devotee_id);
@@ -274,7 +263,7 @@ export const AdminPage: React.FC = () => {
         (e.comments && e.comments.toLowerCase().includes(q))
       );
     });
-  }, [festivalExpenses, janmashtamiStatusFilter, searchTerm, devotees]);
+  }, [vyasPujaExpenses, vyasPujaStatusFilter, searchTerm, devotees]);
 
   // Regular Expense Financial Totals for Active Month
   const totalRegularAmount = useMemo(() => {
@@ -297,26 +286,26 @@ export const AdminPage: React.FC = () => {
     return regularExpenses.filter(e => e.status === 'PENDING').length;
   }, [regularExpenses]);
 
-  // Janmashtami Expense Financial Totals for Active Month
-  const totalJanmashtamiAmount = useMemo(() => {
-    return janmashtamiExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
-  }, [janmashtamiExpenses]);
+  // Radhanath Swami Maharaj Vyas Puja Expense Financial Totals (All Time)
+  const totalVyasPujaAmount = useMemo(() => {
+    return vyasPujaExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+  }, [vyasPujaExpenses]);
 
-  const approvedJanmashtamiAmount = useMemo(() => {
-    return janmashtamiExpenses.filter(e => e.status === 'APPROVED').reduce((sum, e) => sum + Number(e.amount), 0);
-  }, [janmashtamiExpenses]);
+  const approvedVyasPujaAmount = useMemo(() => {
+    return vyasPujaExpenses.filter(e => e.status === 'APPROVED').reduce((sum, e) => sum + Number(e.amount), 0);
+  }, [vyasPujaExpenses]);
 
-  const pendingJanmashtamiAmount = useMemo(() => {
-    return janmashtamiExpenses.filter(e => e.status === 'PENDING').reduce((sum, e) => sum + Number(e.amount), 0);
-  }, [janmashtamiExpenses]);
+  const pendingVyasPujaAmount = useMemo(() => {
+    return vyasPujaExpenses.filter(e => e.status === 'PENDING').reduce((sum, e) => sum + Number(e.amount), 0);
+  }, [vyasPujaExpenses]);
 
-  const rejectedJanmashtamiAmount = useMemo(() => {
-    return janmashtamiExpenses.filter(e => e.status === 'REJECTED').reduce((sum, e) => sum + Number(e.amount), 0);
-  }, [janmashtamiExpenses]);
+  const rejectedVyasPujaAmount = useMemo(() => {
+    return vyasPujaExpenses.filter(e => e.status === 'REJECTED').reduce((sum, e) => sum + Number(e.amount), 0);
+  }, [vyasPujaExpenses]);
 
-  const pendingJanmashtamiCount = useMemo(() => {
-    return janmashtamiExpenses.filter(e => e.status === 'PENDING').length;
-  }, [janmashtamiExpenses]);
+  const pendingVyasPujaCount = useMemo(() => {
+    return vyasPujaExpenses.filter(e => e.status === 'PENDING').length;
+  }, [vyasPujaExpenses]);
 
   const totalCommunityPendingExpenses = useMemo(() => {
     return allDevoteeSummaries.reduce((sum, s) => sum + (s.pending_expenses || 0), 0);
@@ -585,7 +574,7 @@ export const AdminPage: React.FC = () => {
       'Final Balance (₹)': s.final_balance,
       'Balance Status': s.final_balance > 0 ? 'Owes GNH' : s.final_balance < 0 ? 'GNH Owes' : 'Settled',
       'Settlement Status': s.settlement_status,
-      'Janmashtami Expenses (₹)': s.janmashtami_expenses,
+      'Radhanath Swami Maharaj Vyas Puja Expenses (₹)': s.vyas_puja_expenses,
     }));
 
     exportTableToExcel(
@@ -661,12 +650,12 @@ export const AdminPage: React.FC = () => {
     });
   };
 
-  // 3. JANMASHTAMI EXPENSES SORT & EXPORT
+  // 3. VYAS PUJA EXPENSES SORT & EXPORT
   const {
-    sortedData: sortedJanmashtamiExpenses,
-    sortConfig: janmashtamiSortConfig,
-    requestSort: requestJanmashtamiSort,
-  } = useTableSort<Expense>(filteredJanmashtamiExpenses, {
+    sortedData: sortedVyasPujaExpenses,
+    sortConfig: vyasPujaSortConfig,
+    requestSort: requestVyasPujaSort,
+  } = useTableSort<Expense>(filteredVyasPujaExpenses, {
     initialConfig: { key: 'date', direction: 'desc' },
     getSortValue: (exp, key) => {
       if (key === 'date') return exp.date || exp.created_at;
@@ -682,17 +671,17 @@ export const AdminPage: React.FC = () => {
     },
   });
 
-  const handleExportJanmashtamiExpenses = () => {
-    if (sortedJanmashtamiExpenses.length === 0) {
+  const handleExportVyasPujaExpenses = () => {
+    if (sortedVyasPujaExpenses.length === 0) {
       showToast({
         type: 'warning',
         title: 'No Expenses to Export',
-        message: 'No Janmashtami expenses match your current filters.',
+        message: 'No Radhanath Swami Maharaj Vyas Puja expenses match your current filters.',
       });
       return;
     }
 
-    const exportData = sortedJanmashtamiExpenses.map(exp => {
+    const exportData = sortedVyasPujaExpenses.map(exp => {
       const devotee = devotees.find(d => d.id === exp.devotee_id);
       return {
         'Expense Date': formatExpenseDate(exp.date || exp.created_at),
@@ -710,14 +699,14 @@ export const AdminPage: React.FC = () => {
 
     exportTableToExcel(
       exportData,
-      `Janmashtami_Expenses_AllTime_${janmashtamiStatusFilter}`,
-      'Janmashtami Expenses'
+      `Vyas_Puja_Expenses_AllTime_${vyasPujaStatusFilter}`,
+      'Vyas Puja Expenses'
     );
 
     showToast({
       type: 'success',
       title: 'Table Exported',
-      message: 'Janmashtami festival expenses exported in current sorted order.',
+      message: 'Radhanath Swami Maharaj Vyas Puja festival expenses exported in current sorted order.',
     });
   };
 
@@ -995,8 +984,8 @@ export const AdminPage: React.FC = () => {
             id: 'expenses',
             label: 'Expenses',
             icon: Receipt,
-            badge: regularExpenses.length + janmashtamiExpenses.length,
-            pendingBadge: pendingRegularCount + pendingJanmashtamiCount,
+            badge: regularExpenses.length + vyasPujaExpenses.length,
+            pendingBadge: pendingRegularCount + pendingVyasPujaCount,
           },
           { id: 'settlement', label: 'Settlements', icon: IndianRupee, badge: pendingSettlementSummaries.length },
           { id: 'whatsapp', label: 'WhatsApp Reminders', icon: Send, badge: allDevoteeSummaries.filter(s => s.unfilled_days > 0).length },
@@ -1006,7 +995,7 @@ export const AdminPage: React.FC = () => {
           const Icon = tab.icon;
           const isActive =
             activeAdminTab === tab.id ||
-            (tab.id === 'expenses' && (activeAdminTab === 'regular-expenses' || activeAdminTab === 'janmashtami-expenses'));
+            (tab.id === 'expenses' && (activeAdminTab === 'regular-expenses' || activeAdminTab === 'vyas-puja-expenses'));
           return (
             <button
               key={tab.id}
@@ -1040,18 +1029,18 @@ export const AdminPage: React.FC = () => {
       </div>
 
       {/* Search Bar for Views */}
-      {(activeAdminTab === 'matrix' || activeAdminTab === 'whatsapp' || activeAdminTab === 'devotees' || activeAdminTab === 'expenses' || activeAdminTab === 'regular-expenses' || activeAdminTab === 'janmashtami-expenses') && (
+      {(activeAdminTab === 'matrix' || activeAdminTab === 'whatsapp' || activeAdminTab === 'devotees' || activeAdminTab === 'expenses' || activeAdminTab === 'regular-expenses' || activeAdminTab === 'vyas-puja-expenses') && (
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder={
               activeAdminTab === 'expenses'
-                ? `Search ${expenseSubcategory === 'REGULAR' ? 'regular' : 'Janmashtami'} expenses by title, payer, or notes...`
+                ? `Search ${expenseSubcategory === 'REGULAR' ? 'regular' : 'Vyas Puja'} expenses by title, payer, or notes...`
                 : activeAdminTab === 'regular-expenses'
                 ? "Search regular expenses by title, payer, or notes..."
-                : activeAdminTab === 'janmashtami-expenses'
-                ? "Search Janmashtami expenses by title, payer, or notes..."
+                : activeAdminTab === 'vyas-puja-expenses'
+                ? "Search Vyas Puja expenses by title, payer, or notes..."
                 : "Search by devotee name, phone, or member..."
             }
             value={searchTerm}
@@ -1317,8 +1306,8 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: UNIFIED EXPENSES CATEGORY (WITH REGULAR & JANMASHTAMI SUBCATEGORIES) */}
-      {(activeAdminTab === 'expenses' || activeAdminTab === 'regular-expenses' || activeAdminTab === 'janmashtami-expenses') && (
+      {/* TAB 2: UNIFIED EXPENSES CATEGORY (WITH REGULAR & VYAS PUJA SUBCATEGORIES) */}
+      {(activeAdminTab === 'expenses' || activeAdminTab === 'regular-expenses' || activeAdminTab === 'vyas-puja-expenses') && (
         <div className="space-y-4">
           {/* Subcategory Toggle & Context Month Notice */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -1335,13 +1324,13 @@ export const AdminPage: React.FC = () => {
                   {expenseSubcategory === 'REGULAR' ? (
                     <>Showing regular expenses for <strong className="text-slate-700 dark:text-slate-300 font-bold">{formatMonthName(activeMonth)}</strong> (filtered by Date of Expense).</>
                   ) : (
-                    <>Showing <strong className="text-slate-700 dark:text-slate-300 font-bold">All-Time</strong> Sri Krishna Janmashtami expenses (cumulative festival ledger across all dates, not categorized by month).</>
+                    <>Showing <strong className="text-slate-700 dark:text-slate-300 font-bold">All-Time</strong> Radhanath Swami Maharaj Vyas Puja expenses (cumulative festival ledger across all dates, not categorized by month).</>
                   )}
                 </span>
               </div>
             </div>
 
-            {/* Subcategory Tabs: Regular vs Janmashtami */}
+            {/* Subcategory Tabs: Regular vs Vyas Puja */}
             <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl gap-1">
               <button
                 type="button"
@@ -1370,25 +1359,25 @@ export const AdminPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setExpenseSubcategory('JANMASHTAMI')}
+                onClick={() => setExpenseSubcategory('VYAS_PUJA')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  expenseSubcategory === 'JANMASHTAMI'
+                  expenseSubcategory === 'VYAS_PUJA'
                     ? 'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Janmashtami Expenses</span>
+                <Crown className="w-3.5 h-3.5" />
+                <span>Vyas Puja Expenses</span>
                 <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                  expenseSubcategory === 'JANMASHTAMI'
+                  expenseSubcategory === 'VYAS_PUJA'
                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
                     : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
                 }`}>
-                  {janmashtamiExpenses.length}
+                  {vyasPujaExpenses.length}
                 </span>
-                {pendingJanmashtamiCount > 0 && (
+                {pendingVyasPujaCount > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500 text-white animate-pulse">
-                    {pendingJanmashtamiCount} pending
+                    {pendingVyasPujaCount} pending
                   </span>
                 )}
               </button>
@@ -1670,41 +1659,41 @@ export const AdminPage: React.FC = () => {
             </div>
           )}
 
-          {/* SUBCATEGORY 2: JANMASHTAMI EXPENSES */}
-          {expenseSubcategory === 'JANMASHTAMI' && (
+          {/* SUBCATEGORY 2: RADHANATH SWAMI MAHARAJ VYAS PUJA EXPENSES */}
+          {expenseSubcategory === 'VYAS_PUJA' && (
             <div className="space-y-4">
-              {/* Summary Mini-Cards for Janmashtami */}
+              {/* Summary Mini-Cards for Vyas Puja */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Card className="p-3.5 border border-amber-200/80 dark:border-amber-800/60 bg-amber-500/5">
-                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Total Festival Seva</span>
+                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Total Vyas Puja Seva</span>
                   <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5 font-mono">
-                    {formatRupee(totalJanmashtamiAmount)}
+                    {formatRupee(totalVyasPujaAmount)}
                   </div>
-                  <span className="text-[10px] text-slate-500">{janmashtamiExpenses.length} festival items</span>
+                  <span className="text-[10px] text-slate-500">{vyasPujaExpenses.length} festival items</span>
                 </Card>
 
                 <Card className="p-3.5 border border-slate-200 dark:border-slate-800 bg-emerald-50/50 dark:bg-emerald-950/20">
                   <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Approved Festival Seva</span>
                   <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono">
-                    {formatRupee(approvedJanmashtamiAmount)}
+                    {formatRupee(approvedVyasPujaAmount)}
                   </div>
-                  <span className="text-[10px] text-slate-500">Decor, flowers & deity seva</span>
+                  <span className="text-[10px] text-slate-500">Garlands, bhoga & seva</span>
                 </Card>
 
                 <Card className="p-3.5 border border-slate-200 dark:border-slate-800 bg-amber-50/50 dark:bg-amber-950/20">
                   <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Pending Verification</span>
                   <div className="text-lg font-black text-amber-600 dark:text-amber-400 mt-0.5 font-mono">
-                    {formatRupee(pendingJanmashtamiAmount)}
+                    {formatRupee(pendingVyasPujaAmount)}
                   </div>
-                  <span className="text-[10px] text-slate-500">{pendingJanmashtamiCount} awaiting approval</span>
+                  <span className="text-[10px] text-slate-500">{pendingVyasPujaCount} awaiting approval</span>
                 </Card>
 
                 <Card className="p-3.5 border border-slate-200 dark:border-slate-800 bg-rose-50/50 dark:bg-rose-950/20">
                   <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Rejected</span>
                   <div className="text-lg font-black text-rose-600 dark:text-rose-400 mt-0.5 font-mono">
-                    {formatRupee(rejectedJanmashtamiAmount)}
+                    {formatRupee(rejectedVyasPujaAmount)}
                   </div>
-                  <span className="text-[10px] text-slate-500">{janmashtamiExpenses.filter(e => e.status === 'REJECTED').length} rejected</span>
+                  <span className="text-[10px] text-slate-500">{vyasPujaExpenses.filter(e => e.status === 'REJECTED').length} rejected</span>
                 </Card>
               </div>
 
@@ -1712,55 +1701,17 @@ export const AdminPage: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Crown className="w-4 h-4 text-amber-500" />
-                    <span>Special Festival Expenses ({filteredJanmashtamiExpenses.length})</span>
+                    <span>Radhanath Swami Maharaj Vyas Puja Expenses ({filteredVyasPujaExpenses.length})</span>
                     <Badge variant="saffron" size="sm" className="text-[10px]">All Time</Badge>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Festival purchases and seva sponsorships for Prabhupada Appearance Day & Janmashtami (all-time isolated accounts).
+                    Festival purchases and seva sponsorships for Radhanath Swami Maharaj Vyas Puja (all-time isolated account).
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Festival Selector Pills */}
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setFestivalTypeFilter('ALL')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                        festivalTypeFilter === 'ALL'
-                          ? 'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs'
-                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      All Festivals
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFestivalTypeFilter('PRABHUPADA_APPEARANCE')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                        festivalTypeFilter === 'PRABHUPADA_APPEARANCE'
-                          ? 'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs'
-                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <Crown className="w-3 h-3" />
-                      <span>Appearance Day</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFestivalTypeFilter('JANMASHTAMI')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                        festivalTypeFilter === 'JANMASHTAMI'
-                          ? 'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs'
-                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <span>Janmashtami</span>
-                    </button>
-                  </div>
-
                   <Button
-                    onClick={handleExportJanmashtamiExpenses}
+                    onClick={handleExportVyasPujaExpenses}
                     variant="outline"
                     size="sm"
                     className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 py-1 px-2.5 h-auto"
@@ -1776,17 +1727,17 @@ export const AdminPage: React.FC = () => {
                       <button
                         key={status}
                         type="button"
-                        onClick={() => setJanmashtamiStatusFilter(status)}
+                        onClick={() => setVyasPujaStatusFilter(status)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                          janmashtamiStatusFilter === status
+                          vyasPujaStatusFilter === status
                             ? 'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs'
                             : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
                         {status}
-                        {status === 'PENDING' && pendingJanmashtamiCount > 0 && (
+                        {status === 'PENDING' && pendingVyasPujaCount > 0 && (
                           <span className="ml-1 px-1 py-0.2 rounded-full text-[9px] bg-amber-500 text-white">
-                            {pendingJanmashtamiCount}
+                            {pendingVyasPujaCount}
                           </span>
                         )}
                       </button>
@@ -1803,37 +1754,37 @@ export const AdminPage: React.FC = () => {
                         <SortableHeader
                           label="Expense Date"
                           sortKey="date"
-                          currentSortKey={janmashtamiSortConfig?.key}
-                          currentDirection={janmashtamiSortConfig?.direction}
-                          onSort={requestJanmashtamiSort}
+                          currentSortKey={vyasPujaSortConfig?.key}
+                          currentDirection={vyasPujaSortConfig?.direction}
+                          onSort={requestVyasPujaSort}
                         />
                         <SortableHeader
                           label="Submitted At"
                           sortKey="created_at"
-                          currentSortKey={janmashtamiSortConfig?.key}
-                          currentDirection={janmashtamiSortConfig?.direction}
-                          onSort={requestJanmashtamiSort}
+                          currentSortKey={vyasPujaSortConfig?.key}
+                          currentDirection={vyasPujaSortConfig?.direction}
+                          onSort={requestVyasPujaSort}
                         />
                         <SortableHeader
                           label="Item / Description"
                           sortKey="title"
-                          currentSortKey={janmashtamiSortConfig?.key}
-                          currentDirection={janmashtamiSortConfig?.direction}
-                          onSort={requestJanmashtamiSort}
+                          currentSortKey={vyasPujaSortConfig?.key}
+                          currentDirection={vyasPujaSortConfig?.direction}
+                          onSort={requestVyasPujaSort}
                         />
                         <SortableHeader
                           label="Payer / Devotee"
                           sortKey="payer_name"
-                          currentSortKey={janmashtamiSortConfig?.key}
-                          currentDirection={janmashtamiSortConfig?.direction}
-                          onSort={requestJanmashtamiSort}
+                          currentSortKey={vyasPujaSortConfig?.key}
+                          currentDirection={vyasPujaSortConfig?.direction}
+                          onSort={requestVyasPujaSort}
                         />
                         <SortableHeader
                           label="Amount"
                           sortKey="amount"
-                          currentSortKey={janmashtamiSortConfig?.key}
-                          currentDirection={janmashtamiSortConfig?.direction}
-                          onSort={requestJanmashtamiSort}
+                          currentSortKey={vyasPujaSortConfig?.key}
+                          currentDirection={vyasPujaSortConfig?.direction}
+                          onSort={requestVyasPujaSort}
                           align="right"
                         />
                         <SortableHeader
@@ -1843,9 +1794,9 @@ export const AdminPage: React.FC = () => {
                         <SortableHeader
                           label="Status"
                           sortKey="status"
-                          currentSortKey={janmashtamiSortConfig?.key}
-                          currentDirection={janmashtamiSortConfig?.direction}
-                          onSort={requestJanmashtamiSort}
+                          currentSortKey={vyasPujaSortConfig?.key}
+                          currentDirection={vyasPujaSortConfig?.direction}
+                          onSort={requestVyasPujaSort}
                           align="center"
                         />
                         <SortableHeader
@@ -1855,14 +1806,14 @@ export const AdminPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
-                      {sortedJanmashtamiExpenses.length === 0 ? (
+                      {sortedVyasPujaExpenses.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="py-8 text-center text-slate-400">
-                            No Janmashtami festival expenses found matching current filter (All Time).
+                            No Radhanath Swami Maharaj Vyas Puja expenses found matching current filter (All Time).
                           </td>
                         </tr>
                       ) : (
-                        sortedJanmashtamiExpenses.map(exp => {
+                        sortedVyasPujaExpenses.map(exp => {
                           const devotee = devotees.find(d => d.id === exp.devotee_id);
                           return (
                             <tr key={exp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
@@ -1875,13 +1826,9 @@ export const AdminPage: React.FC = () => {
                               <td className="py-3 px-3">
                                 <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                                   <span>{exp.title}</span>
-                                  {exp.type === 'PRABHUPADA_APPEARANCE' ? (
-                                    <Badge variant="saffron" size="sm" className="text-[9px] px-1 py-0 flex items-center gap-0.5">
-                                      <Crown className="w-2.5 h-2.5" /> Appearance Day
-                                    </Badge>
-                                  ) : (
-                                    <Badge variant="outline" size="sm" className="text-[9px] px-1 py-0">Janmashtami</Badge>
-                                  )}
+                                  <Badge variant="saffron" size="sm" className="text-[9px] px-1 py-0 flex items-center gap-0.5">
+                                    <Crown className="w-2.5 h-2.5" /> Vyas Puja
+                                  </Badge>
                                 </div>
                                 {exp.comments && (
                                   <div className="text-[10px] text-slate-400">{exp.comments}</div>
@@ -1979,11 +1926,11 @@ export const AdminPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-                {pendingJanmashtamiCount > 0 && (
+                {pendingVyasPujaCount > 0 && (
                   <div className="p-3 bg-amber-500/10 border-t border-amber-500/20 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
                     <Info className="w-3.5 h-3.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>
-                      * Note: {pendingJanmashtamiCount} pending Janmashtami expense(s) totaling {formatRupee(pendingJanmashtamiAmount)} are awaiting Admin verification.
+                      * Note: {pendingVyasPujaCount} pending Vyas Puja expense(s) totaling {formatRupee(pendingVyasPujaAmount)} are awaiting Admin verification.
                     </span>
                   </div>
                 )}

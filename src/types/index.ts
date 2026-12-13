@@ -1,6 +1,6 @@
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 
-export type ExpenseType = 'REGULAR' | 'JANMASHTAMI' | 'PRABHUPADA_APPEARANCE';
+export type ExpenseType = 'REGULAR' | 'JANMASHTAMI' | 'PRABHUPADA_APPEARANCE' | 'VYAS_PUJA';
 export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type SettlementState = 'UNSETTLED' | 'PENDING_VERIFICATION' | 'SETTLED';
 
@@ -77,6 +77,9 @@ export interface FriendSummary {
   meals_cost: number;
   community_cost: number;
   total_cost: number; // meals_cost + community_cost
+  expenses: number; // Approved + Assumed Pending Regular Expenses paid by this friend
+  pending_expenses: number;
+  net_balance: number; // total_cost - expenses
 }
 
 export interface DevoteeMonthlySummary {
@@ -103,14 +106,16 @@ export interface DevoteeMonthlySummary {
   final_balance: number; // Current Month Net + Carried Forward - Settlement Reported
   unfilled_days: number;
   is_locked: boolean;
-  janmashtami_expenses: number;
-  prabhupada_expenses: number;
+  vyas_puja_expenses: number;
   // Separate Breakdown for Family vs Friends
   family_meals_cost?: number;
   family_community_cost?: number;
   family_prasadam_cost?: number;
+  family_expenses?: number;
+  family_pending_expenses?: number;
+  family_net_balance?: number;
   friends_summaries?: FriendSummary[];
   friends_total_cost?: number;
 }
 
-export type ActiveTab = 'reports' | 'prasadam' | 'appearance_day' | 'janmashtami' | 'admin';
+export type ActiveTab = 'reports' | 'prasadam' | 'vyas_puja' | 'admin';

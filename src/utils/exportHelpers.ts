@@ -40,8 +40,7 @@ export function exportToExcel(
     'Final Balance (₹)': s.final_balance,
     'Balance Status': s.final_balance > 0 ? 'Owes GNH' : s.final_balance < 0 ? 'GNH Owes' : 'Settled',
     'Settlement Status': s.settlement_status,
-    'Prabhupada Appearance Day Expenses (₹)': s.prabhupada_expenses || 0,
-    'Janmashtami Expenses (₹)': s.janmashtami_expenses || 0,
+    'Radhanath Swami Maharaj Vyas Puja Expenses (₹)': s.vyas_puja_expenses || 0,
   }));
 
   const wsSummary = XLSX.utils.json_to_sheet(summaryData);
@@ -91,9 +90,9 @@ export function exportToExcel(
   const wsExpenses = XLSX.utils.json_to_sheet(regularExpenseData);
   XLSX.utils.book_append_sheet(wb, wsExpenses, 'Monthly Expenses');
 
-  // Sheet 4: Prabhupada Appearance Day Ledger (All Time)
-  const prabhupadaData = allExpenses
-    .filter(e => e.type === 'PRABHUPADA_APPEARANCE')
+  // Sheet 4: Radhanath Swami Maharaj Vyas Puja Ledger (All Time)
+  const vyasPujaData = allExpenses
+    .filter(e => e.type === 'VYAS_PUJA')
     .map(e => {
       const receiptCount = parseReceiptUrls(e.bill_url).length;
       return {
@@ -110,30 +109,8 @@ export function exportToExcel(
       };
     });
 
-  const wsPrabhupada = XLSX.utils.json_to_sheet(prabhupadaData);
-  XLSX.utils.book_append_sheet(wb, wsPrabhupada, 'Appearance Day (All Time)');
-
-  // Sheet 5: Janmashtami Ledger (All Time)
-  const janmashtamiData = allExpenses
-    .filter(e => e.type === 'JANMASHTAMI')
-    .map(e => {
-      const receiptCount = parseReceiptUrls(e.bill_url).length;
-      return {
-        'Expense Date': e.date || (e.created_at ? e.created_at.slice(0, 10) : '-'),
-        'Submitted At': e.created_at || '-',
-        'Devotee / Guest': e.devotee_id ? countsMap.get(e.devotee_id) : `Guest: ${e.guest_name || 'Anonymous'}`,
-        'Payer Name': e.payer_name,
-        'Title / Item': e.title,
-        'Amount (₹)': e.amount,
-        'Status': e.status,
-        'Rejection Reason': e.rejection_reason || '-',
-        'Comments': e.comments || '',
-        'Bill Attached': receiptCount > 1 ? `YES (${receiptCount} files)` : receiptCount === 1 ? 'YES' : 'NO'
-      };
-    });
-
-  const wsJanmashtami = XLSX.utils.json_to_sheet(janmashtamiData);
-  XLSX.utils.book_append_sheet(wb, wsJanmashtami, 'Janmashtami (All Time)');
+  const wsVyasPuja = XLSX.utils.json_to_sheet(vyasPujaData);
+  XLSX.utils.book_append_sheet(wb, wsVyasPuja, 'Vyas Puja (All Time)');
 
   // Write and trigger download
   const filename = `GNH_Ledger_${cycleMonth}_${monthName.replace(/\s+/g, '_')}.xlsx`;
