@@ -443,7 +443,14 @@ export function computeDevoteeMonthlySummary(
 
   const family_prasadam_cost = family_meals_cost + family_community_cost;
 
-  // Separate Friend Breakdown Calculations
+  // Filter regular expenses for this devotee and cycle month (based on month submitted)
+  const devoteeRegularExpenses = allExpenses.filter(
+    e => e.devotee_id === devotee.id &&
+      getExpenseSubmissionMonth(e) === cycleMonth &&
+      e.type === 'REGULAR'
+  );
+
+  // Separate Friend Breakdown Calculations (including per-friend expenses & net balance)
   const friendMembers = getFriendMembers(devotee);
   const friends_summaries: FriendSummary[] = friendMembers.map(friend => {
     const friendCounts = friend.monthly_counts?.[cycleMonth] || { breakfast: 0, lunch: 0, dinner: 0 };
@@ -455,6 +462,18 @@ export function computeDevoteeMonthlySummary(
     const fCommunityCost = typeof friend.community_cost === 'number' ? friend.community_cost : defaultGroupCost;
     const fTotalCost = fMealsCost + fCommunityCost;
 
+    const friendNameLower = friend.name.trim().toLowerCase();
+    const friendRegularExpenses = devoteeRegularExpenses.filter(
+      e => (e.payer_name || '').trim().toLowerCase() === friendNameLower
+    );
+    const fExpenses = friendRegularExpenses
+      .filter(e => e.status === 'APPROVED' || e.status === 'PENDING')
+      .reduce((sum, e) => sum + Number(e.amount), 0);
+    const fPendingExpenses = friendRegularExpenses
+      .filter(e => e.status === 'PENDING')
+      .reduce((sum, e) => sum + Number(e.amount), 0);
+    const fNetBalance = fTotalCost - fExpenses;
+
     return {
       name: friend.name,
       phone_number: friend.phone_number,
@@ -465,6 +484,9 @@ export function computeDevoteeMonthlySummary(
       meals_cost: fMealsCost,
       community_cost: fCommunityCost,
       total_cost: fTotalCost,
+      expenses: fExpenses,
+      pending_expenses: fPendingExpenses,
+      net_balance: fNetBalance,
     };
   });
 
@@ -472,19 +494,14 @@ export function computeDevoteeMonthlySummary(
   const friends_meals_cost = friends_summaries.reduce((sum, f) => sum + f.meals_cost, 0);
   const friends_community_cost = friends_summaries.reduce((sum, f) => sum + f.community_cost, 0);
   const friends_total_cost = friends_summaries.reduce((sum, f) => sum + f.total_cost, 0);
+  const friends_total_expenses = friends_summaries.reduce((sum, f) => sum + f.expenses, 0);
+  const friends_total_pending_expenses = friends_summaries.reduce((sum, f) => sum + f.pending_expenses, 0);
 
   // Combined Grand Totals
   const total_meals = (breakfast_total + lunch_total + dinner_total) + friends_total_meals;
   const meals_cost = family_meals_cost + friends_meals_cost;
   const community_cost = family_community_cost + friends_community_cost;
   const prasadam_cost = family_prasadam_cost + friends_total_cost;
-
-  // Filter regular expenses for this devotee and cycle month (based on month submitted)
-  const devoteeRegularExpenses = allExpenses.filter(
-    e => e.devotee_id === devotee.id &&
-      getExpenseSubmissionMonth(e) === cycleMonth &&
-      e.type === 'REGULAR'
-  );
 
   const approved_only = devoteeRegularExpenses
     .filter(e => e.status === 'APPROVED')
@@ -503,6 +520,10 @@ export function computeDevoteeMonthlySummary(
   // As far as pending calculations are concerned, assumed that they are approved:
   const assumed_approved_expenses = approved_only + pending_expenses;
 
+  const family_expenses = assumed_approved_expenses - friends_total_expenses;
+  const family_pending_expenses = pending_expenses - friends_total_pending_expenses;
+  const family_net_balance = family_prasadam_cost - family_expenses;
+
   const current_month_net = prasadam_cost - assumed_approved_expenses;
   const carried_forward = overrideCarriedForward !== undefined
     ? Number(overrideCarriedForward || 0)
@@ -513,17 +534,11 @@ export function computeDevoteeMonthlySummary(
 
   const final_balance = current_month_net + carried_forward - settlement_reported;
 
-  // Filter Janmashtami expenses (treat APPROVED and PENDING as assumed seva)
-  const devoteeJanmashtamiExpenses = allExpenses.filter(
-    e => e.devotee_id === devotee.id && e.type === 'JANMASHTAMI' && (e.status === 'APPROVED' || e.status === 'PENDING')
+  // Filter Radhanath Swami Maharaj Vyas Puja expenses (treat APPROVED and PENDING as assumed seva)
+  const devoteeVyasPujaExpenses = allExpenses.filter(
+    e => e.devotee_id === devotee.id && e.type === 'VYAS_PUJA' && (e.status === 'APPROVED' || e.status === 'PENDING')
   );
-  const janmashtami_expenses = devoteeJanmashtamiExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
-
-  // Filter Prabhupada Appearance Day expenses (treat APPROVED and PENDING as assumed seva)
-  const devoteePrabhupadaExpenses = allExpenses.filter(
-    e => e.devotee_id === devotee.id && e.type === 'PRABHUPADA_APPEARANCE' && (e.status === 'APPROVED' || e.status === 'PENDING')
-  );
-  const prabhupada_expenses = devoteePrabhupadaExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+  const vyas_puja_expenses = devoteeVyasPujaExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
   const is_locked = isCutoffPassed(cycleMonth, now);
 
@@ -551,11 +566,13 @@ export function computeDevoteeMonthlySummary(
     final_balance,
     unfilled_days,
     is_locked,
-    janmashtami_expenses,
-    prabhupada_expenses,
+    vyas_puja_expenses,
     family_meals_cost,
     family_community_cost,
     family_prasadam_cost,
+    family_expenses,
+    family_pending_expenses,
+    family_net_balance,
     friends_summaries,
     friends_total_cost,
   };

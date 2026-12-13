@@ -12,7 +12,6 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
-  Sparkles,
   Crown,
   Users,
   UserCheck,
@@ -34,7 +33,7 @@ import {
   formatSubmissionDateTime,
   getExpenseSubmissionMonth,
 } from '../utils/calculations';
-import { formatDevoteeFamilyDisplay } from '../utils/devoteeHelpers';
+import { formatDevoteeFamilyDisplay, getPureFamilyMembers } from '../utils/devoteeHelpers';
 import { Expense } from '../types';
 import { SignedAmountInput } from '../components/common/SignedAmountInput';
 
@@ -137,24 +136,29 @@ export const ReportsPage: React.FC = () => {
     );
   }
 
-  // Filter devotee-specific expenses
+  // Filter devotee-specific expenses (active regular month + Radhanath Swami Maharaj Vyas Puja)
   const devoteeExpenses: Expense[] = expenses.filter(
     (e: Expense) =>
       (activeDevotee ? e.devotee_id === activeDevotee.id : (guestName ? e.guest_name === guestName : true)) &&
-      (getExpenseSubmissionMonth(e) === activeMonth || e.type === 'JANMASHTAMI' || e.type === 'PRABHUPADA_APPEARANCE')
+      ((getExpenseSubmissionMonth(e) === activeMonth && e.type === 'REGULAR') || e.type === 'VYAS_PUJA')
   );
 
   const regularExpenses: Expense[] = devoteeExpenses.filter((e: Expense) => e.type === 'REGULAR');
 
-  const prabhupadaExpenses: Expense[] = devoteeExpenses.filter((e: Expense) => e.type === 'PRABHUPADA_APPEARANCE');
-  const totalPrabhupadaDevotee: number = prabhupadaExpenses
+  const vyasPujaExpenses: Expense[] = devoteeExpenses.filter((e: Expense) => e.type === 'VYAS_PUJA');
+  const totalVyasPujaDevotee: number = vyasPujaExpenses
     .filter((e: Expense) => e.status === 'APPROVED' || e.status === 'PENDING')
     .reduce((sum: number, e: Expense) => sum + Number(e.amount), 0);
 
-  const janmashtamiExpenses: Expense[] = devoteeExpenses.filter((e: Expense) => e.type === 'JANMASHTAMI');
-  const totalJanmashtamiDevotee: number = janmashtamiExpenses
-    .filter((e: Expense) => e.status === 'APPROVED' || e.status === 'PENDING')
-    .reduce((sum: number, e: Expense) => sum + Number(e.amount), 0);
+  const pureFamily = summary ? getPureFamilyMembers(summary.devotee) : [];
+  const primaryUserLabel = summary
+    ? (pureFamily.length === 1
+        ? pureFamily[0].name
+        : pureFamily.length > 1
+        ? `Family (${pureFamily.length} members)`
+        : formatDevoteeName(summary.devotee))
+    : '';
+  const hasFriends = Boolean(summary?.friends_summaries && summary.friends_summaries.length > 0);
 
   const hasMultipleMembers = Boolean(
     summary && summary.devotee.family_members && summary.devotee.family_members.length > 1
@@ -261,6 +265,112 @@ export const ReportsPage: React.FC = () => {
                 </span>
               </div>
             </div>
+
+            {/* Individual User & Friend Net Balances Strip */}
+            {hasFriends && summary.friends_summaries && (
+              <div className="mt-5 pt-4 border-t border-white/10 space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                  <span className="flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-amber-400" />
+                    Final Net Balance by User
+                  </span>
+                  <span className="text-[10px] normal-case text-slate-400">
+                    Prasadam Cost − Individual Expenses
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {/* Primary / Family User Net Card */}
+                  {(() => {
+                    const famNet = summary.family_net_balance ?? (summary.family_prasadam_cost ?? 0);
+                    const famPrasadam = summary.family_prasadam_cost ?? summary.prasadam_cost;
+                    const famExp = summary.family_expenses ?? 0;
+                    const famPending = (summary.family_pending_expenses ?? 0) !== 0;
+                    return (
+                      <div className="p-3 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">
+                              {pureFamily.length > 1 ? 'Family' : 'User'}
+                            </span>
+                            <span className="text-xs font-bold text-white truncate">
+                              {primaryUserLabel}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-300 mt-1">
+                            Prasadam {formatRupee(famPrasadam)}
+                            {famExp !== 0 && ` − Exp ${formatRupee(famExp)}`}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div
+                            className={`text-base sm:text-lg font-extrabold font-mono ${
+                              famNet > 0
+                                ? 'text-rose-300'
+                                : famNet < 0
+                                ? 'text-emerald-300'
+                                : 'text-slate-200'
+                            }`}
+                          >
+                            {formatRupee(famNet)}
+                            {famPending && '*'}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {famNet > 0 ? 'Owes GNH' : famNet < 0 ? 'GNH owes' : 'Settled'}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Each Friend Net Card */}
+                  {summary.friends_summaries.map(friend => (
+                    <div
+                      key={friend.name}
+                      className="p-3 rounded-xl bg-emerald-500/10 backdrop-blur-xs border border-emerald-400/25 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 shrink-0">
+                            Friend
+                          </span>
+                          <span className="text-xs font-bold text-white truncate">
+                            {friend.name}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-300 mt-1">
+                          Prasadam {formatRupee(friend.total_cost)}
+                          {friend.expenses !== 0 && ` − Exp ${formatRupee(friend.expenses)}`}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div
+                          className={`text-base sm:text-lg font-extrabold font-mono ${
+                            friend.net_balance > 0
+                              ? 'text-rose-300'
+                              : friend.net_balance < 0
+                              ? 'text-emerald-300'
+                              : 'text-slate-200'
+                          }`}
+                        >
+                          {formatRupee(friend.net_balance)}
+                          {friend.pending_expenses !== 0 && '*'}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {friend.net_balance > 0 ? 'Owes GNH' : friend.net_balance < 0 ? 'GNH owes' : 'Settled'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {(summary.carried_forward !== 0 || summary.settlement_reported !== 0) && (
+                  <p className="text-[11px] text-slate-400">
+                    Combined Final Net ({formatRupee(summary.final_balance)}) also adjusts for Carry Forward ({formatRupee(summary.carried_forward)}) &amp; Payment Done ({formatRupee(summary.settlement_reported)}).
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Breakdown Grid */}
@@ -444,8 +554,15 @@ export const ReportsPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-2 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/30 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                      <strong>Friend Total:</strong> Meals ({formatRupee(friend.meals_cost)}) + Community Cost ({formatRupee(friend.community_cost)}) = <strong className="text-emerald-700 dark:text-emerald-300 font-bold">{formatRupee(friend.total_cost)}</strong> ({friend.total_meals} total meals)
+                    <div className="p-2 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/30 text-xs text-slate-700 dark:text-slate-300 font-medium flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong>Friend Total:</strong> Meals ({formatRupee(friend.meals_cost)}) + Community Cost ({formatRupee(friend.community_cost)}) = <strong className="text-emerald-700 dark:text-emerald-300 font-bold">{formatRupee(friend.total_cost)}</strong> ({friend.total_meals} total meals)
+                      </div>
+                      {friend.expenses !== 0 && (
+                        <div>
+                          <strong>Friend Net:</strong> {formatRupee(friend.total_cost)} − Exp {formatRupee(friend.expenses)} = <strong className="text-emerald-700 dark:text-emerald-300 font-bold">{formatRupee(friend.net_balance)}</strong>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -525,7 +642,7 @@ export const ReportsPage: React.FC = () => {
         </Card>
       )}
 
-      {/* 3. Srila Prabhupada Appearance Day Dedicated Festival Balance Card */}
+      {/* 3. Radhanath Swami Maharaj Vyas Puja Dedicated Festival Balance Card */}
       <Card className="p-5 sm:p-6 border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-transparent to-orange-500/5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
@@ -535,27 +652,27 @@ export const ReportsPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Srila Prabhupada Appearance Day Expenses
+                  Radhanath Swami Maharaj Vyas Puja Expenses
                 </h3>
                 <Badge variant="saffron">Active Festival</Badge>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Vyasa-Puja seva contributions and expenses (all-time, isolated from monthly meal billing)
+                Vyas Puja seva contributions and expenses (all-time, isolated from monthly meal billing)
               </p>
             </div>
           </div>
 
           <div className="text-left sm:text-right">
-            <span className="text-xs text-slate-400 font-medium">Your Appearance Day Seva</span>
+            <span className="text-xs text-slate-400 font-medium">Your Vyas Puja Seva</span>
             <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
-              {formatRupee(totalPrabhupadaDevotee)}
+              {formatRupee(totalVyasPujaDevotee)}
             </div>
           </div>
         </div>
 
-        {prabhupadaExpenses.length > 0 ? (
+        {vyasPujaExpenses.length > 0 ? (
           <div className="space-y-2 mt-4">
-            {prabhupadaExpenses.map((exp: Expense) => (
+            {vyasPujaExpenses.map((exp: Expense) => (
               <div
                 key={exp.id}
                 className="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
@@ -581,93 +698,18 @@ export const ReportsPage: React.FC = () => {
           </div>
         ) : (
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400">
-            No Prabhupada Appearance Day expenses logged yet for this devotee.
+            No Radhanath Swami Maharaj Vyas Puja expenses logged yet for this devotee.
           </div>
         )}
 
         <div className="mt-4 flex justify-end">
           <Button
-            onClick={() => setActiveTab('appearance_day')}
+            onClick={() => setActiveTab('vyas_puja')}
             variant="saffron"
             size="sm"
             className="text-xs"
           >
-            <span>Open Appearance Day Ledger</span>
-            <ArrowRight className="w-3.5 h-3.5 ml-1" />
-          </Button>
-        </div>
-      </Card>
-
-      {/* 4. Krishna Janmashtami Completed Festival Balance Card */}
-      <Card className="p-5 sm:p-6 border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <Sparkles className="w-6 h-6 text-amber-500" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Krishna Janmashtami Expenses
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                  Completed & Archived
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Historical Janmashtami 2026 festival contributions and seva expenses
-              </p>
-            </div>
-          </div>
-
-          <div className="text-left sm:text-right">
-            <span className="text-xs text-slate-400 font-medium">Your Janmashtami Total</span>
-            <div className="text-xl font-bold text-slate-800 dark:text-slate-200">
-              {formatRupee(totalJanmashtamiDevotee)}
-            </div>
-          </div>
-        </div>
-
-        {janmashtamiExpenses.length > 0 ? (
-          <div className="space-y-2 mt-4">
-            {janmashtamiExpenses.map((exp: Expense) => (
-              <div
-                key={exp.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
-              >
-                <div className="space-y-0.5">
-                  <div className="font-semibold text-slate-900 dark:text-white">
-                    {exp.title}
-                  </div>
-                  <div className="text-slate-400 text-[11px]">
-                    By {exp.payer_name} • Expense: {formatExpenseDate(exp.date || exp.created_at)} • Submitted: {formatSubmissionDateTime(exp.created_at)}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge variant={exp.status === 'APPROVED' ? 'success' : exp.status === 'PENDING' ? 'warning' : 'danger'}>
-                    {exp.status === 'APPROVED' ? 'Approved' : exp.status === 'PENDING' ? 'Pending Approval' : 'Rejected'}
-                  </Badge>
-                  <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                    {formatRupee(exp.amount)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="p-4 rounded-xl bg-slate-100/60 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400">
-            No Janmashtami festival expenses logged for this devotee.
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <Button
-            onClick={() => setActiveTab('appearance_day')}
-            variant="outline"
-            size="sm"
-            className="text-xs"
-          >
-            <span>View All Festival Records</span>
+            <span>Open Vyas Puja Ledger</span>
             <ArrowRight className="w-3.5 h-3.5 ml-1" />
           </Button>
         </div>

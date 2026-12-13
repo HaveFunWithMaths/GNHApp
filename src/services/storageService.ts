@@ -554,8 +554,11 @@ class StorageService {
               rejection_reason = null;
             }
 
-            // Restore PRABHUPADA_APPEARANCE if saved with fallback comment tag
-            if (comments && comments.includes('[PRABHUPADA_APPEARANCE]')) {
+            // Restore VYAS_PUJA or PRABHUPADA_APPEARANCE if saved with fallback comment tag
+            if (comments && comments.includes('[RADHANATH_VYAS_PUJA]')) {
+              type = 'VYAS_PUJA';
+              comments = comments.replace('[RADHANATH_VYAS_PUJA]', '').trim() || null;
+            } else if (comments && comments.includes('[PRABHUPADA_APPEARANCE]')) {
               type = 'PRABHUPADA_APPEARANCE';
               comments = comments.replace('[PRABHUPADA_APPEARANCE]', '').trim() || null;
             }
@@ -590,7 +593,10 @@ class StorageService {
         rejection_reason = null;
       }
 
-      if (comments && comments.includes('[PRABHUPADA_APPEARANCE]')) {
+      if (comments && comments.includes('[RADHANATH_VYAS_PUJA]')) {
+        type = 'VYAS_PUJA';
+        comments = comments.replace('[RADHANATH_VYAS_PUJA]', '').trim() || null;
+      } else if (comments && comments.includes('[PRABHUPADA_APPEARANCE]')) {
         type = 'PRABHUPADA_APPEARANCE';
         comments = comments.replace('[PRABHUPADA_APPEARANCE]', '').trim() || null;
       }
@@ -606,7 +612,7 @@ class StorageService {
     });
     if (cycleMonth) {
       return normalized.filter(
-        e => getExpenseSubmissionMonth(e) === cycleMonth || e.type === 'JANMASHTAMI' || e.type === 'PRABHUPADA_APPEARANCE'
+        e => getExpenseSubmissionMonth(e) === cycleMonth || e.type === 'JANMASHTAMI' || e.type === 'PRABHUPADA_APPEARANCE' || e.type === 'VYAS_PUJA'
       );
     }
     return normalized;
@@ -639,8 +645,14 @@ class StorageService {
           
           let candidateToSave: any = { ...newExpense };
 
-          // If remote enum doesn't support 'PRABHUPADA_APPEARANCE' yet, fallback to saving with 'JANMASHTAMI' and a tag
-          if (newExpense.type === 'PRABHUPADA_APPEARANCE' && (error.code === '22P02' || error.message?.includes('PRABHUPADA_APPEARANCE') || error.message?.includes('expense_type'))) {
+          // If remote enum doesn't support 'VYAS_PUJA' or 'PRABHUPADA_APPEARANCE' yet, fallback to saving with 'JANMASHTAMI' and a tag
+          if (newExpense.type === 'VYAS_PUJA' && (error.code === '22P02' || error.message?.includes('VYAS_PUJA') || error.message?.includes('expense_type'))) {
+            candidateToSave = {
+              ...candidateToSave,
+              type: 'JANMASHTAMI',
+              comments: `[RADHANATH_VYAS_PUJA] ${newExpense.comments || ''}`.trim(),
+            };
+          } else if (newExpense.type === 'PRABHUPADA_APPEARANCE' && (error.code === '22P02' || error.message?.includes('PRABHUPADA_APPEARANCE') || error.message?.includes('expense_type'))) {
             candidateToSave = {
               ...candidateToSave,
               type: 'JANMASHTAMI',

@@ -190,10 +190,10 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                           >
                             {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Pending Verification'}
                           </Badge>
-                          {exp.type === 'JANMASHTAMI' ? (
+                          {exp.type === 'VYAS_PUJA' ? (
                             <Badge variant="saffron" size="sm" className="text-[10px]">
                               <Sparkles className="w-2.5 h-2.5 mr-0.5" />
-                              Janmashtami
+                              Vyas Puja
                             </Badge>
                           ) : (
                             <Badge variant="outline" size="sm" className="text-[10px]">
